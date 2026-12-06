@@ -16,8 +16,12 @@ const otherProduct = [{ value: -1, label: "Alltagsartikel" }];
 
 const EditIngredient = forwardRef<
 	EditIngredientRef,
-	{ add: (ingredient: Ingredient) => void; backdropColor?: string | undefined }
->(function EditIngredient({ add, backdropColor }, ref) {
+	{
+		add: (ingredient: Ingredient) => void;
+		backdropColor?: string | undefined;
+		allowOther?: boolean | undefined;
+	}
+>(function EditIngredient({ add, allowOther, backdropColor }, ref) {
 	const [productResetKey, setProductResetKey] = useState<number>(1);
 	const [productId, setProductId] = useState<number | null>(null);
 	const [productName, setProductName] = useState<string>("");
@@ -51,7 +55,7 @@ const EditIngredient = forwardRef<
 		>
 			<ProductSelect
 				key={productResetKey}
-				extraEntries={otherProduct}
+				extraEntries={allowOther ? otherProduct : undefined}
 				onChange={productChanged}
 			/>
 			{productId === otherProduct[0].value && (

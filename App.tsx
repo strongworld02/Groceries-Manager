@@ -27,7 +27,7 @@ const RootStack = createNativeStackNavigator({
 			options: {
 				title: "Produkte",
 				headerBackVisible: false,
-				animation: "none",
+				animation: "default",
 			},
 		},
 		Recipe: {
@@ -43,7 +43,7 @@ const RootStack = createNativeStackNavigator({
 			options: {
 				title: "Rezepte",
 				headerBackVisible: false,
-				animation: "none",
+				animation: "default",
 			},
 		},
 		ShoppingCart: {

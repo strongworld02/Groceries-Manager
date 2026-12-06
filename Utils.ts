@@ -4,8 +4,160 @@ import Recipe from "./app/model/Recipe";
 import ShoppingItem from "./app/model/ShoppingItem";
 import Unit from "./app/model/Unit";
 
+/**
+ * Creates a new list based on shoppingList with newItem added at the appropriate position.
+ * @param shoppingList The current shopping list.
+ * @param newItem The the item to add. May change as a side effect.
+ * @returns
+ */
+export function addToShoppingList(
+	shoppingList: ShoppingItem[],
+	newItem: ShoppingItem,
+): ShoppingItem[] {
+	const newProduct = globals.products.get(newItem.productId);
+	if (newProduct === undefined) {
+		return [...shoppingList, newItem];
+	}
+	const indexExistingProduct = shoppingList.findIndex(
+		(item) => item.productId === newItem.productId,
+	);
+	const list: ShoppingItem[] = [];
+	let added: boolean = false;
+	if (indexExistingProduct >= 0) {
+		let newInLowestUnit: { amount: number; unitName: string } | null = null;
+		// If there are no sources provided it gets added as an extra item (if necessary)
+		const newSources =
+			!newItem.sources || newItem.sources.length === 0
+				? [
+						newProduct.isSingle
+							? "Extra"
+							: `${newItem.amount.toLocaleString()} ${globals.units.get(newItem.unitName)?.displayName ?? newItem.unitName} Extra`,
+					]
+				: newItem.sources;
+
+		// Add all irrelevant items back into the list
+		for (let i = 0; i < indexExistingProduct; i++) {
+			list.push(shoppingList[i]);
+		}
+		// Check if items can be combined and add everything else to the list
+		for (let i = indexExistingProduct; i < shoppingList.length; i++) {
+			if (added || shoppingList[i].productId !== newItem.productId) {
+				list.push(shoppingList[i]);
+				continue;
+			}
+			// If an existing shopping item is already checked then it should get added as a new item
+			// so it won't immediately be checked under the new amount.
+			// (If the new item is already check as well, then there is no reason not to combine them.)
+			// Pinned items should also stay as a seperate entry.
+			if (
+				newItem.checked !== shoppingList[i].checked ||
+				shoppingList[i].permanent
+			) {
+				list.push(shoppingList[i]);
+				continue;
+			}
+			// Combine the items if they have the same unit:
+
+			// Single items get added only once.
+			// (if already checked, we allow multiple instances in the same list)
+			if (newProduct.isSingle) {
+				newItem.extra = newItem.extra || shoppingList[i].extra;
+				newItem.permanent = newItem.permanent || shoppingList[i].permanent;
+				// update sources
+				// (It's possible that the sources from the new item could introduce amounts on a single item.)
+				if (!!shoppingList[i].sources && shoppingList[i].sources!.length > 0) {
+					// The previous entry already had sources, so we simply add the new ones as well.
+					newItem.sources = shoppingList[i].sources!.concat(newSources);
+				} else if (!!newItem.sources && newItem.sources.length > 0) {
+					// We omit the "Extra" source unless other sources are present.
+					// In this case we already had an invisible "Extra" source and now we have
+					// another one, so we need to add the previously omitted "Extra".
+					newItem.sources = ["Extra"].concat(newItem.sources);
+				}
+				list.push(newItem);
+				added = true;
+				continue;
+			}
+
+			let isSameUnit = false;
+			if (shoppingList[i].unitName === newItem.unitName) {
+				isSameUnit = true;
+				newItem.amount += shoppingList[i].amount;
+			} else {
+				newInLowestUnit ??= getInLowestUnit(newItem.amount, newItem.unitName);
+				const inLowestUnit = getInLowestUnit(
+					shoppingList[i].amount,
+					shoppingList[i].unitName,
+				);
+				if (newInLowestUnit.unitName === inLowestUnit.unitName) {
+					isSameUnit = true;
+					newItem.amount = newInLowestUnit.amount + inLowestUnit.amount;
+					newItem.unitName = newInLowestUnit.unitName;
+				}
+			}
+
+			if (isSameUnit) {
+				// Update sources
+				if (!!shoppingList[i].sources && shoppingList[i].sources!.length > 0) {
+					// The previous entry already had sources, so we simply add the new ones as well.
+					newItem.sources = shoppingList[i].sources!.concat(newSources);
+				} else if (!!newItem.sources && newItem.sources.length > 0) {
+					// We omit the "Extra" source unless other sources are present.
+					// In this case we already had an invisible "Extra" source and now we have
+					// another one, so we need to add the previously omitted "Extra".
+					newItem.sources = [
+						getSourceString(
+							"Extra",
+							shoppingList[i].amount,
+							shoppingList[i].unitName,
+						),
+					].concat(newItem.sources);
+				}
+
+				// Update amount, unit and flags
+				const inHighestUnit = getInHighestReasonableUnit(
+					newItem.amount,
+					newItem.unitName,
+				);
+				newItem.amount = inHighestUnit.amount;
+				newItem.unitName = inHighestUnit.unitName;
+				newItem.extra = newItem.extra || shoppingList[i].extra;
+				newItem.permanent = newItem.permanent || shoppingList[i].permanent;
+				list.push(newItem);
+				added = true;
+			} else {
+				list.push(shoppingList[i]);
+			}
+		}
+		if (!added) {
+			list.splice(indexExistingProduct, 0, newItem);
+		}
+		return list;
+	}
+
+	shoppingList.forEach((item) => {
+		const product = globals.products.get(item.productId);
+		if (product === undefined) {
+			list.push(item);
+			return;
+		}
+		if (!added && newProduct.order < product.order) {
+			list.push(newItem);
+			added = true;
+		}
+		list.push(item);
+	});
+	if (!added) {
+		list.push(newItem);
+	}
+	return list;
+}
+
 export function buildShoppingList(recipes: Recipe[]): ShoppingItem[] {
-	const items = new Map<number, Map<string, number>>();
+	const items = new Map<
+		number,
+		Map<string, { amount: number; sources: string[] }>
+	>();
 	recipes.forEach((r) => {
 		r.ingredients.forEach((i) => {
 			if (!i.productId) {
@@ -16,42 +168,70 @@ export function buildShoppingList(recipes: Recipe[]): ShoppingItem[] {
 				return;
 			}
 			const lowestUnit = product.isSingle
-				? { amount: 1, unitName: "Single" }
+				? { amount: 1, unitName: "" }
 				: getInLowestUnit(i.amount, i.unitName);
 
 			const entry = items.get(product.id);
 			if (entry === undefined) {
-				const unitAmountMap = new Map<string, number>();
-				unitAmountMap.set(lowestUnit.unitName, lowestUnit.amount);
-				items.set(product.id, unitAmountMap);
+				// first occurrence of this product
+				const unitMap = new Map<
+					string,
+					{ amount: number; sources: string[] }
+				>();
+				unitMap.set(lowestUnit.unitName, {
+					amount: lowestUnit.amount,
+					sources: [
+						product.isSingle
+							? r.name // amount is fixed at one, so there's no need to include it
+							: getSourceString(r.name, i.amount, i.unitName),
+					],
+				});
+				items.set(product.id, unitMap);
 			} else if (!product.isSingle) {
-				const currentAmount = entry.get(lowestUnit.unitName);
-				entry.set(
-					lowestUnit.unitName,
-					lowestUnit.amount + (currentAmount ?? 0),
-				);
+				// Product already exists with at least one unit
+				let current = entry.get(lowestUnit.unitName);
+				if (!current) {
+					// This is the first occurrence of this unit
+					current = { amount: lowestUnit.amount, sources: [] };
+					entry.set(lowestUnit.unitName, current);
+				} else {
+					// this unit already exists -> update amount
+					current.amount += lowestUnit.amount;
+				}
+				// update sources
+				current.sources.push(getSourceString(r.name, i.amount, i.unitName));
+			} else {
+				// product with isSingle === true -> amount is fixed at one -> add only name to sources
+				entry.get(lowestUnit.unitName)!.sources.push(r.name);
 			}
 		});
 	});
 	const shoppingList: (ShoppingItem & { order: number })[] = [];
-	items.forEach((unitAmounts, productId) => {
+	items.forEach((units, productId) => {
 		const product = globals.products.get(productId)!;
-		unitAmounts.forEach((amount, unitName) => {
+		units.forEach((data, unitName) => {
+			const inHighestUnit = getInHighestReasonableUnit(data.amount, unitName);
 			shoppingList.push({
+				productId: product.id,
 				order: product.order,
-				name: product.name,
-				amount: amount,
-				unitName: unitName,
+				amount: inHighestUnit.amount,
+				unitName: inHighestUnit.unitName,
+				extra: false,
 				checked: false,
+				permanent: false,
+				sources: data.sources,
 			});
 		});
 	});
 	shoppingList.sort((a, b) => a.order - b.order);
 	return shoppingList.map((i) => ({
-		name: i.name,
+		productId: i.productId,
 		amount: i.amount,
 		unitName: i.unitName,
+		extra: i.extra,
 		checked: i.checked,
+		permanent: i.permanent,
+		sources: i.sources,
 	}));
 }
 
@@ -154,5 +334,20 @@ export function compareIngredients(a: Ingredient, b: Ingredient): number {
 			: b.productName) ?? "",
 		undefined,
 		{ sensitivity: "base" },
+	);
+}
+
+function getSourceString(
+	source: string,
+	amount: number,
+	unitName: string,
+): string {
+	const unit = globals.units.get(unitName)?.displayName ?? unitName;
+	return (
+		source +
+		" (" +
+		amount.toLocaleString() +
+		(unit.length > 0 ? ` ${unit}` : "") +
+		")"
 	);
 }

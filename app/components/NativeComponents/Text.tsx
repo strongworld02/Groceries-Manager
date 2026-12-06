@@ -3,22 +3,21 @@ import { Text as NativeText, StyleProp, TextStyle } from "react-native";
 
 const Text = ({
 	children,
-	fontSize,
+	fontSize = 18,
+	fontWeight,
 	numberOfLines,
 	style,
 }: PropsWithChildren<{
 	fontSize?: number | undefined;
+	fontWeight?: TextStyle["fontWeight"];
 	numberOfLines?: number | undefined;
 	style?: StyleProp<TextStyle> | undefined;
 }>) => {
+	const explicitStyles = { fontSize: fontSize, fontWeight: fontWeight };
 	return (
 		<NativeText
 			numberOfLines={numberOfLines}
-			style={
-				style === undefined
-					? { fontSize: fontSize ?? 18 }
-					: [{ fontSize: fontSize ?? 18 }, style]
-			}
+			style={style === undefined ? explicitStyles : [explicitStyles, style]}
 		>
 			{children}
 		</NativeText>

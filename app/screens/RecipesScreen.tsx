@@ -3,13 +3,13 @@ import { FlatList, TouchableOpacity, View } from "react-native";
 
 import Recipe from "../model/Recipe";
 import dataManager, { globals } from "../DataManager";
-import Collapse from "../components/Collapse";
 import EditRecipe from "../components/Recipes/EditRecipe";
 import RecipePreview from "../components/Recipes/RecipePreview";
 import TextInput from "../components/NativeComponents/TextInput";
 import Text from "../components/NativeComponents/Text";
 import { useNavigation } from "@react-navigation/native";
 import CollapseButton from "../components/CollapseButton";
+import { addToShoppingList, buildShoppingList } from "../../Utils";
 
 const RecipesScreen = () => {
 	const [recipes, setRecipes] = useState<
@@ -122,9 +122,17 @@ const RecipesScreen = () => {
 	};
 
 	const updateSelectedRecipes = async () => {
-		await dataManager.writeSelectedRecipes(
-			recipes.filter((item) => item.selected).map((item) => item.recipe.name),
-		);
+		const selected = recipes
+			.filter((item) => item.selected)
+			.map((item) => item.recipe);
+		let shoppingList = buildShoppingList(selected);
+		globals.shoppingList.forEach((item) => {
+			if (item.extra || item.permanent) {
+				shoppingList = addToShoppingList(shoppingList, item);
+			}
+		});
+		await dataManager.writeShoppingList(shoppingList);
+		await dataManager.writeSelectedRecipes(selected.map((r) => r.name));
 		setSelectionChanged(false);
 	};
 
@@ -162,6 +170,7 @@ const RecipesScreen = () => {
 					marginBottom: 10,
 				}}
 			>
+				{/* TODO Filter on selected recipes */}
 				<TextInput
 					onChangeText={setSearchString}
 					value={searchString}
@@ -188,6 +197,8 @@ const RecipesScreen = () => {
 								item.recipe.steps.length > 0
 							) {
 								navigation.navigate("Recipe", { name: item.recipe.name });
+							} else if (item.recipe.source) {
+								// TODO open browser
 							}
 						}}
 						onPress={() => toggleSelected(item.recipe.name)}

@@ -6,12 +6,15 @@ import {
 	StyleSheet,
 	TextStyle,
 	View,
+	TextInputSubmitEditingEvent,
+	BlurEvent,
 } from "react-native";
 import Text from "./Text";
 
 const TextInput = forwardRef<
 	NativeTextInput,
 	{
+		autoFocus?: boolean | undefined;
 		keyboardType?:
 			| "default"
 			| "number-pad"
@@ -23,8 +26,10 @@ const TextInput = forwardRef<
 			| undefined;
 		label?: string | undefined;
 		maxLength?: number | undefined;
+		onBlur?: ((e: BlurEvent) => void) | undefined;
 		onChangeText?: ((text: string) => void) | undefined;
 		onFocus?: TextInputProps["onFocus"];
+		onSubmitEditing?: (e: TextInputSubmitEditingEvent) => void;
 		placeholder?: string | undefined;
 		style?: StyleProp<TextStyle> | undefined;
 		trimStart?: boolean | undefined;
@@ -35,13 +40,16 @@ const TextInput = forwardRef<
 	)
 >(function TextInput(
 	{
+		autoFocus,
 		keyboardType,
 		label,
 		multiline,
 		maxLength,
 		maxNumberOfLines,
+		onBlur,
 		onChangeText,
 		onFocus,
+		onSubmitEditing,
 		placeholder,
 		style,
 		trimStart,
@@ -58,12 +66,15 @@ const TextInput = forwardRef<
 	if (!label) {
 		return (
 			<NativeTextInput
+				autoFocus={autoFocus}
 				keyboardType={keyboardType}
 				maxLength={maxLength}
 				multiline={multiline}
 				numberOfLines={maxNumberOfLines}
+				onBlur={onBlur}
 				onChangeText={onChange}
 				onFocus={onFocus}
+				onSubmitEditing={onSubmitEditing}
 				placeholder={placeholder}
 				ref={ref}
 				style={style === undefined ? styles.input : [styles.input, style]}
@@ -75,12 +86,15 @@ const TextInput = forwardRef<
 		<View>
 			<Text>{label}</Text>
 			<NativeTextInput
+				autoFocus={autoFocus}
 				keyboardType={keyboardType}
 				maxLength={maxLength}
 				multiline={multiline}
 				numberOfLines={maxNumberOfLines}
+				onBlur={onBlur}
 				onChangeText={onChange}
 				onFocus={onFocus}
+				onSubmitEditing={onSubmitEditing}
 				placeholder={placeholder}
 				ref={ref}
 				style={style === undefined ? styles.input : [styles.input, style]}

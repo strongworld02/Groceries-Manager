@@ -116,6 +116,7 @@ const ManageIngredients = ({
 						setIngredientModalOpen(false);
 						onChange(ingredients.concat([r]).sort(compareIngredients));
 					}}
+					allowOther
 					backdropColor={defaultModalBackdropColor}
 					ref={editIngredientRef}
 				/>
