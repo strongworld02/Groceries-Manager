@@ -1,7 +1,10 @@
+import { openURL } from "expo-linking";
 import {
+	ColorValue,
 	FlatList,
 	Image,
 	ListRenderItemInfo,
+	Pressable,
 	useWindowDimensions,
 	View,
 } from "react-native";
@@ -10,6 +13,8 @@ import RecipeStep from "../model/RecipeStep";
 import { globals } from "../DataManager";
 import Text from "../components/NativeComponents/Text";
 import IngredientList from "../components/Recipes/IngredientList";
+
+const borderColor: ColorValue = "#515151";
 
 const RecipeScreen = ({ route }: StaticScreenProps<{ name: string }>) => {
 	const navigation = useNavigation();
@@ -31,7 +36,7 @@ const RecipeScreen = ({ route }: StaticScreenProps<{ name: string }>) => {
 				style={{
 					justifyContent: "center",
 					alignItems: "center",
-					borderBottomColor: "#515151",
+					borderBottomColor: borderColor,
 					borderBottomWidth: 1,
 				}}
 			>
@@ -44,19 +49,26 @@ const RecipeScreen = ({ route }: StaticScreenProps<{ name: string }>) => {
 				keyExtractor={(step) => step.number.toString()}
 				ListHeaderComponent={
 					recipe.image !== undefined ? (
-						<View
-							style={{
-								marginBottom: 8,
-								borderBottomColor: "#515151",
-								borderBottomWidth: 1,
-							}}
-						>
-							<Image
-								resizeMode="cover"
-								height={(width / 20) * 9}
-								source={recipe.image}
-								width={width}
-							/>
+						<View>
+							<View
+								style={{
+									marginBottom: 8,
+									borderBottomColor: borderColor,
+									borderBottomWidth: 1,
+								}}
+							>
+								<Image
+									resizeMode="cover"
+									height={(width / 20) * 9}
+									source={recipe.image}
+									width={width}
+								/>
+							</View>
+							{!!recipe.source && <Source source={recipe.source} />}
+						</View>
+					) : !!recipe.source ? (
+						<View style={{ marginTop: 8 }}>
+							<Source source={recipe.source} />
 						</View>
 					) : undefined
 				}
@@ -73,6 +85,36 @@ const RecipeScreen = ({ route }: StaticScreenProps<{ name: string }>) => {
 					</View>
 				)}
 			/>
+		</View>
+	);
+};
+
+const Source = ({ source }: { source: string }) => {
+	return (
+		<View
+			style={{
+				paddingBottom: 8,
+				marginBottom: 8,
+				flex: 1,
+				alignItems: "center",
+				borderBottomColor: borderColor,
+				borderBottomWidth: 1,
+			}}
+		>
+			{source.startsWith("https://") ? (
+				<Pressable onPress={() => openURL(source)}>
+					<Text
+						style={{
+							color: "#2b5eaf",
+							textDecorationLine: "underline",
+						}}
+					>
+						{source}
+					</Text>
+				</Pressable>
+			) : (
+				<Text>{"Quelle: " + source}</Text>
+			)}
 		</View>
 	);
 };

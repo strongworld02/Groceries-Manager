@@ -1,3 +1,4 @@
+import { openURL } from "expo-linking";
 import { useState } from "react";
 import { FlatList, TouchableOpacity, View } from "react-native";
 
@@ -197,8 +198,11 @@ const RecipesScreen = () => {
 								item.recipe.steps.length > 0
 							) {
 								navigation.navigate("Recipe", { name: item.recipe.name });
-							} else if (item.recipe.source) {
-								// TODO open browser
+							} else if (
+								item.recipe.source &&
+								item.recipe.source.startsWith("https://")
+							) {
+								openURL(item.recipe.source);
 							}
 						}}
 						onPress={() => toggleSelected(item.recipe.name)}

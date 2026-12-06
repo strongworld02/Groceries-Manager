@@ -86,7 +86,8 @@ export default function App() {
 		});
 	}, []);
 
-	const navigationRef = useNavigationContainerRef();
+	const navigationRef =
+		useNavigationContainerRef<StaticParamList<typeof RootStack>>();
 	return (
 		<GestureHandlerRootView>
 			<SafeAreaView style={styles.fullWindow}>
