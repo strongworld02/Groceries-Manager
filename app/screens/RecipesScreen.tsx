@@ -1,6 +1,7 @@
 import { openURL } from "expo-linking";
 import { useState } from "react";
 import { FlatList, TouchableOpacity, View } from "react-native";
+import { ListChecks, ListOrdered } from "lucide-react-native/icons";
 
 import Recipe from "../model/Recipe";
 import dataManager, { globals } from "../DataManager";
@@ -28,6 +29,7 @@ const RecipesScreen = () => {
 		recipe: Recipe;
 	} | null>(null);
 	const [searchString, setSearchString] = useState<string>("");
+	const [selectedOnly, setSelectedOnly] = useState<boolean>(false);
 	const [selectionChanged, setSelectionChanged] = useState<boolean>(false);
 
 	const navigation = useNavigation();
@@ -155,6 +157,15 @@ const RecipesScreen = () => {
 		);
 	}
 
+	let data = selectedOnly ? recipes.filter((r) => r.selected) : recipes;
+	if (searchString.length > 0) {
+		data = data.filter((r) =>
+			r.recipe.name
+				.toLocaleLowerCase()
+				.includes(searchString.toLocaleLowerCase()),
+		);
+	}
+
 	return (
 		<>
 			<CollapseButton
@@ -165,29 +176,27 @@ const RecipesScreen = () => {
 			/>
 			<View
 				style={{
+					flexDirection: "row",
+					alignItems: "center",
 					marginLeft: 25,
 					marginRight: 25,
 					marginTop: 10,
 					marginBottom: 10,
 				}}
 			>
-				{/* TODO Filter on selected recipes */}
-				<TextInput
-					onChangeText={setSearchString}
-					value={searchString}
-					trimStart
-				/>
+				<View style={{ flex: 1, marginRight: 8 }}>
+					<TextInput
+						onChangeText={setSearchString}
+						value={searchString}
+						trimStart
+					/>
+				</View>
+				<TouchableOpacity onPress={() => setSelectedOnly((old) => !old)}>
+					{selectedOnly ? <ListOrdered size={40} /> : <ListChecks size={40} />}
+				</TouchableOpacity>
 			</View>
 			<FlatList
-				data={
-					searchString.length === 0
-						? recipes
-						: recipes.filter((r) =>
-								r.recipe.name
-									.toLocaleLowerCase()
-									.includes(searchString.toLocaleLowerCase()),
-							)
-				}
+				data={data}
 				keyExtractor={(item) => item.recipe.name}
 				renderItem={({ item }) => (
 					<RecipePreview

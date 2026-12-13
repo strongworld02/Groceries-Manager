@@ -49,7 +49,7 @@ const RootStack = createNativeStackNavigator({
 		ShoppingCart: {
 			screen: ShoppingListScreen,
 			options: {
-				title: "Einkaufsliste",
+				title: "Schmeinkaufsliste",
 				headerBackVisible: false,
 				animation: "slide_from_left",
 			},
