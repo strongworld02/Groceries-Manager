@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { PropsWithChildren, useEffect, useState } from "react";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import {
 	createStaticNavigation,
 	StaticParamList,
@@ -8,6 +8,8 @@ import {
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Download, Upload } from "lucide-react-native/icons";
+import { Drawer } from "react-native-drawer-layout";
 
 import { defaultBackgroundColor, navbarHeight } from "./Constants";
 import dataManager from "./app/DataManager";
@@ -94,19 +96,75 @@ export default function App() {
 				{loading ? (
 					<Text>Daten werden geladen...</Text>
 				) : (
-					<>
+					<ApplicationDrawer>
 						<View style={{ flex: 1 }}>
 							<Navigation ref={navigationRef} />
 						</View>
 						<View style={styles.navBarContainer}>
 							<NavigationBar navigationRef={navigationRef} />
 						</View>
-					</>
+					</ApplicationDrawer>
 				)}
 			</SafeAreaView>
 		</GestureHandlerRootView>
 	);
 }
+
+const ApplicationDrawer = ({ children }: PropsWithChildren) => {
+	const [loading, setLoading] = useState<boolean>(false);
+	const [open, setOpen] = useState<boolean>(false);
+
+	const action = async (callback: () => Promise<void>) => {
+		if (loading) {
+			return;
+		}
+		setLoading(true);
+		await callback();
+		setLoading(false);
+	};
+	return (
+		<Drawer
+			open={open}
+			onOpen={() => setOpen(true)}
+			onClose={() => setOpen(false)}
+			renderDrawerContent={() => {
+				return (
+					<View style={{ paddingTop: 20, flex: 1, alignItems: "center" }}>
+						<TouchableOpacity
+							disabled={loading}
+							onPress={async () => {
+								await action(dataManager.exportAppData);
+							}}
+						>
+							<View style={styles.drawerButton}>
+								<Upload size={30} />
+								<Text fontSize={32} style={styles.drawerButtonText}>
+									Exportieren
+								</Text>
+							</View>
+						</TouchableOpacity>
+						<TouchableOpacity
+							disabled={loading}
+							onPress={async () => {
+								await action(dataManager.importAppData);
+							}}
+						>
+							<View style={styles.drawerButton}>
+								<Download size={30} />
+								<Text fontSize={32} style={styles.drawerButtonText}>
+									Importieren
+								</Text>
+							</View>
+						</TouchableOpacity>
+					</View>
+				);
+			}}
+			swipeEdgeWidth={32}
+		>
+			{children}
+		</Drawer>
+	);
+};
 
 const styles = StyleSheet.create({
 	fullWindow: {
@@ -115,5 +173,20 @@ const styles = StyleSheet.create({
 	},
 	navBarContainer: {
 		height: navbarHeight,
+	},
+	drawerButton: {
+		borderColor: "#c2c1c1",
+		borderStyle: "solid",
+		borderWidth: 1,
+		borderRadius: 16,
+		padding: 8,
+		marginBottom: 16,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	drawerButtonText: {
+		fontStyle: "italic",
+		marginLeft: 8,
 	},
 });
