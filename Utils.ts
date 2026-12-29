@@ -160,7 +160,7 @@ export function buildShoppingList(recipes: Recipe[]): ShoppingItem[] {
 	>();
 	recipes.forEach((r) => {
 		r.ingredients.forEach((i) => {
-			if (!i.productId) {
+			if (i.productId === null) {
 				return;
 			}
 			const product = globals.products.get(i.productId);
