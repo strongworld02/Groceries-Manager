@@ -68,7 +68,7 @@ const RecipesScreen = () => {
 
 	const deleteRecipe = async (name: string) => {
 		setSaving(true);
-		const newState = recipes.filter((r) => r.recipe.name === name);
+		const newState = recipes.filter((r) => r.recipe.name !== name);
 		await dataManager.writeRecipes(newState.map((r) => r.recipe));
 		setRecipes(newState);
 		setSaving(false);
