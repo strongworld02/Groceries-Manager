@@ -9,6 +9,7 @@ import { Trash2 } from "lucide-react-native/icons";
 
 type RemoveableItemProps<T> = {
 	disabled?: boolean | undefined;
+	iconSize?: number | undefined;
 	item: T;
 	onDelete: () => Promise<void>;
 	onOpenStateChange?: (isOpen: boolean) => void;
@@ -23,6 +24,7 @@ type RemoveableItemProps<T> = {
 const RemoveableItem = <T extends {}>({
 	children,
 	disabled,
+	iconSize = 40,
 	item,
 	onDelete,
 	onOpenStateChange,
@@ -85,7 +87,7 @@ const RemoveableItem = <T extends {}>({
 									paddingRight: 65,
 								}}
 							>
-								<Trash2 size={40} />
+								<Trash2 size={iconSize} />
 							</TouchableOpacity>
 						)
 					: renderUnderlayLeft
@@ -104,7 +106,7 @@ const RemoveableItem = <T extends {}>({
 									paddingLeft: 65,
 								}}
 							>
-								<Trash2 size={40} />
+								<Trash2 size={iconSize} />
 							</TouchableOpacity>
 						)
 					: renderUnderlayRight

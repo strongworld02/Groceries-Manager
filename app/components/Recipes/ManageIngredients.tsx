@@ -7,6 +7,7 @@ import {
 import Button from "../NativeComponents/Button";
 import Modal, { defaultModalBackdropColor } from "../NativeComponents/Modal";
 import Text from "../NativeComponents/Text";
+import { defaultBackgroundColor } from "../../../Constants";
 import { compareIngredients } from "../../../Utils";
 import Ingredient from "../../model/Ingredient";
 import EditIngredient, { EditIngredientRef } from "./EditIngredient";
@@ -135,24 +136,28 @@ const IngredientItem = ({
 	onDelete: (index: number) => void;
 }) => {
 	return (
-		<RemoveableItem<Ingredient>
-			item={item}
-			onDelete={async () => {
-				onDelete(index);
-			}}
-		>
-			<View
-				style={{
-					minHeight: 20,
-					paddingLeft: 8,
-					paddingRight: 8,
-					paddingTop: 2,
-					paddingBottom: 2,
+		<View style={{ marginLeft: 4, marginRight: 4 }}>
+			<RemoveableItem<Ingredient>
+				iconSize={30}
+				item={item}
+				onDelete={async () => {
+					onDelete(index);
 				}}
 			>
-				<IngredientText ingredient={item} />
-			</View>
-		</RemoveableItem>
+				<View
+					style={{
+						minHeight: 20,
+						paddingLeft: 4,
+						paddingRight: 4,
+						paddingTop: 2,
+						paddingBottom: 2,
+						backgroundColor: defaultBackgroundColor,
+					}}
+				>
+					<IngredientText ingredient={item} />
+				</View>
+			</RemoveableItem>
+		</View>
 	);
 };
 
