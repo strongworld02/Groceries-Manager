@@ -1,15 +1,14 @@
+import { useState } from "react";
 import {
 	ImageBackground,
-	TouchableOpacity,
 	TouchableWithoutFeedback,
 	useWindowDimensions,
 	View,
 } from "react-native";
-import Recipe from "../../model/Recipe";
-import { PencilLine, SquareCheckBig } from "lucide-react-native/icons";
+import { SquareCheckBig } from "lucide-react-native/icons";
 import Text from "../NativeComponents/Text";
-import RemoveableItem from "../RemoveableItem";
-import { useState } from "react";
+import Recipe from "../../model/Recipe";
+import EditableRemoveableItem from "../EditableRemoveableItem";
 
 const RecipePreview = ({
 	onDelete,
@@ -31,33 +30,12 @@ const RecipePreview = ({
 	const height = (width / 20) * 9;
 	const imageSizeStyle = { height: height, width: width };
 	return (
-		<RemoveableItem
+		<EditableRemoveableItem
 			disabled={selected}
 			item={recipe}
 			onDelete={onDelete}
+			onEdit={onStartEdit}
 			onOpenStateChange={setOpen}
-			renderUnderlayRight={({ close }) => (
-				<TouchableOpacity
-					style={{ alignItems: "flex-start", backgroundColor: "#d8eef5" }}
-					onPress={() => {
-						onStartEdit();
-						close();
-					}}
-				>
-					<View
-						style={{
-							height: height + (recipe.image ? 20 : 0),
-							justifyContent: "center",
-							marginLeft: 69,
-						}}
-					>
-						<PencilLine size={32} />
-					</View>
-				</TouchableOpacity>
-			)}
-			swipeRightAction={async () => {
-				onStartEdit();
-			}}
 		>
 			{recipe.image ? (
 				<TouchableWithoutFeedback
@@ -142,7 +120,7 @@ const RecipePreview = ({
 					</View>
 				</TouchableWithoutFeedback>
 			)}
-		</RemoveableItem>
+		</EditableRemoveableItem>
 	);
 };
 
