@@ -8,11 +8,12 @@ import {
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Download, Upload } from "lucide-react-native/icons";
+import { ClipboardList, Download, Upload } from "lucide-react-native/icons";
 import { Drawer } from "react-native-drawer-layout";
+import { setStringAsync as setClipboardStringAsync } from "expo-clipboard";
 
 import { defaultBackgroundColor, navbarHeight } from "./Constants";
-import dataManager from "./app/DataManager";
+import dataManager, { globals } from "./app/DataManager";
 import NavigationBar from "./app/components/NavigationBar";
 import ProductsScreen from "./app/screens/ProductsScreen";
 import RecipeScreen from "./app/screens/RecipeScreen";
@@ -20,6 +21,7 @@ import RecipesScreen from "./app/screens/RecipesScreen";
 import ShoppingListScreen from "./app/screens/ShoppingListScreen";
 import Text from "./app/components/NativeComponents/Text";
 import UnitsScreen from "./app/screens/UnitsScreen";
+import { getIngredientText } from "./Utils";
 
 const RootStack = createNativeStackNavigator({
 	initialRouteName: "ShoppingCart",
@@ -94,7 +96,11 @@ export default function App() {
 		<GestureHandlerRootView>
 			<SafeAreaView style={styles.fullWindow}>
 				{loading ? (
-					<Text>Daten werden geladen...</Text>
+					<View
+						style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+					>
+						<Text>Daten werden geladen...</Text>
+					</View>
 				) : (
 					<ApplicationDrawer>
 						<View style={{ flex: 1 }}>
@@ -122,6 +128,26 @@ const ApplicationDrawer = ({ children }: PropsWithChildren) => {
 		await callback();
 		setLoading(false);
 	};
+
+	const copyShoppingList = async () => {
+		let shoppingList = "";
+		globals.shoppingList.forEach((item) => {
+			if (item.checked) {
+				return;
+			}
+			shoppingList +=
+				(shoppingList.length > 0 ? "\n" : "") +
+				"[ ] " +
+				getIngredientText({
+					amount: item.amount,
+					productId: item.productId,
+					productName: null,
+					unitName: item.unitName,
+				});
+		});
+		await setClipboardStringAsync(shoppingList);
+	};
+
 	return (
 		<Drawer
 			open={open}
@@ -153,6 +179,19 @@ const ApplicationDrawer = ({ children }: PropsWithChildren) => {
 								<Download size={30} />
 								<Text fontSize={32} style={styles.drawerButtonText}>
 									Importieren
+								</Text>
+							</View>
+						</TouchableOpacity>
+						<TouchableOpacity
+							disabled={loading}
+							onPress={async () => {
+								await action(copyShoppingList);
+							}}
+						>
+							<View style={styles.drawerButton}>
+								<ClipboardList />
+								<Text fontSize={32} style={styles.drawerButtonText}>
+									Liste kopieren
 								</Text>
 							</View>
 						</TouchableOpacity>

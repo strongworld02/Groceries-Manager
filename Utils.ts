@@ -235,6 +235,27 @@ export function buildShoppingList(recipes: Recipe[]): ShoppingItem[] {
 	}));
 }
 
+export function getIngredientText(ingredient: Ingredient): string {
+	const product =
+		ingredient.productId === null
+			? null
+			: globals.products.get(ingredient.productId);
+	const productName = product?.name ?? ingredient.productName;
+	const unitName =
+		globals.units.get(ingredient.unitName)?.displayName ?? ingredient.unitName;
+
+	return (
+		(!!product &&
+		product.isSingle &&
+		unitName.length === 0 &&
+		ingredient.amount <= 1
+			? ""
+			: `${ingredient.amount.toLocaleString()} `) +
+		(unitName.length > 0 ? `${unitName} ` : "") +
+		productName
+	);
+}
+
 export function getInLowestUnit(
 	amount: number,
 	unitName: string,
