@@ -19,9 +19,13 @@ const EditIngredient = forwardRef<
 	{
 		add: (ingredient: Ingredient) => void;
 		backdropColor?: string | undefined;
+		allowNegative?: boolean | undefined;
 		allowOther?: boolean | undefined;
 	}
->(function EditIngredient({ add, allowOther, backdropColor }, ref) {
+>(function EditIngredient(
+	{ add, allowNegative, allowOther, backdropColor },
+	ref,
+) {
 	const [productResetKey, setProductResetKey] = useState<number>(1);
 	const [productId, setProductId] = useState<number | null>(null);
 	const [productName, setProductName] = useState<string>("");
@@ -94,7 +98,7 @@ const EditIngredient = forwardRef<
 						productName.trimStart().length === 0) ||
 					unitName === undefined ||
 					isNaN(+amount) ||
-					Number(amount) <= 0
+					(allowNegative ? Number(amount) === 0 : Number(amount) <= 0)
 				}
 				onPress={() => {
 					add({

@@ -8,7 +8,11 @@ import Button from "../NativeComponents/Button";
 import Modal, { defaultModalBackdropColor } from "../NativeComponents/Modal";
 import Text from "../NativeComponents/Text";
 import { defaultBackgroundColor } from "../../../Constants";
-import { compareIngredients } from "../../../Utils";
+import {
+	compareIngredients,
+	getInHighestReasonableUnit,
+	getInLowestUnit,
+} from "../../../Utils";
 import Ingredient from "../../model/Ingredient";
 import EditIngredient, { EditIngredientRef } from "./EditIngredient";
 import IngredientText from "./IngredientText";
@@ -27,6 +31,51 @@ const ManageIngredients = ({
 		useState<boolean>(false);
 	const editIngredientRef = useRef<EditIngredientRef>(null);
 
+	const add = (newIngredient: Ingredient) => {
+		const newInLowestUnit = getInLowestUnit(
+			newIngredient.amount,
+			newIngredient.unitName,
+		);
+		const existingIngredients = [...ingredients];
+		// Check if ingredient already exists and can be merged.
+		for (const [index, ingredient] of existingIngredients.entries()) {
+			const isSameProduct =
+				newIngredient.productId === null && ingredient.productId === null
+					? ingredient.productName === newIngredient.productName
+					: ingredient.productId === newIngredient.productId;
+			if (!isSameProduct) {
+				continue;
+			}
+			const oldInLowestUnit = getInLowestUnit(
+				ingredient.amount,
+				ingredient.unitName,
+			);
+			if (oldInLowestUnit.unitName !== newInLowestUnit.unitName) {
+				// is same product but with a different unit => handle as other ingredient
+				continue;
+			}
+			const newAmount = oldInLowestUnit.amount + newInLowestUnit.amount;
+			if (newAmount <= 0) {
+				onChange(existingIngredients.filter((_, i) => i !== index));
+				return;
+			}
+			const inHighestUnit = getInHighestReasonableUnit(
+				newAmount,
+				oldInLowestUnit.unitName,
+			);
+			ingredient.amount = inHighestUnit.amount;
+			ingredient.unitName = inHighestUnit.unitName;
+			onChange(existingIngredients);
+			return;
+		}
+		// Ingredient did not exist yet => add as new
+		if (newIngredient.amount <= 0) {
+			return;
+		}
+		onChange(
+			existingIngredients.concat(newIngredient).sort(compareIngredients),
+		);
+	};
 	const deleteIndex = (index: number) => {
 		onChange(ingredients.filter((_, i) => i !== index));
 	};
@@ -113,10 +162,11 @@ const ManageIngredients = ({
 				isOpen={ingredientModalOpen}
 			>
 				<EditIngredient
-					add={(r) => {
+					add={(ingredient) => {
 						setIngredientModalOpen(false);
-						onChange(ingredients.concat([r]).sort(compareIngredients));
+						add(ingredient);
 					}}
+					allowNegative
 					allowOther
 					backdropColor={defaultModalBackdropColor}
 					ref={editIngredientRef}
